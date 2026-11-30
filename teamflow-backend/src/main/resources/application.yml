@@ -11,3 +11,13 @@ management:
     web:
       exposure:
         include: health
+
+teamflow:
+  security:
+    issuer: teamflow
+    audience: teamflow-api
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+    allowed-origins:
+      - http://localhost:4200
+    cookie-secure: true
