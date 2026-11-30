@@ -7,3 +7,8 @@ spring:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:teamflow}
     username: ${POSTGRES_USER:teamflow}
     password: ${POSTGRES_PASSWORD}
+
+teamflow:
+  security:
+    jwt-secret: ${TEAMFLOW_JWT_SECRET}
+    cookie-secure: false
