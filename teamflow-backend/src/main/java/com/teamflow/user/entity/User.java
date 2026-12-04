@@ -75,11 +75,11 @@ public class User {
         return email;
     }
 
-    public String getPasswordhash(){
+    public String getPasswordHash(){
         return passwordHash;
     }
 
-    public String getFirstname(){
+    public String getFirstName(){
         return firstName;
     }
 
