@@ -51,4 +51,12 @@ public class GlobalExceptionHandler {
         problem.setProperty("code", "INVALID_CREDENTIALS");
         return problem;
     }
+
+    @ExceptionHandler(OriginNotAllowedException.class)
+    ProblemDetail handleOriginNotAllowed(OriginNotAllowedException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
+        problem.setTitle("Origin not allowed");
+        problem.setProperty("code", "ORIGIN_NOT_ALLOWED");
+        return problem;
+    }
 }

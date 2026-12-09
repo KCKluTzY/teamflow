@@ -72,4 +72,13 @@ public class AuthService {
     private static String normalize(String email) {
         return email.strip().toLowerCase(Locale.ROOT);
     }
+
+    public LoginResult refresh(String presentedRefreshToken) {
+        RefreshTokenService.RotationResult rotation = refreshTokenService.rotate(presentedRefreshToken);
+        return new LoginResult(jwtService.issueAccessToken(rotation.userId()), rotation.refreshToken());
+    }
+
+    public void logout(String presentedRefreshToken){
+        refreshTokenService.revokeFamilyOf(presentedRefreshToken);
+    }
 }
