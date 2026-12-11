@@ -1,11 +1,12 @@
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, switchMap, tap, throwError } from 'rxjs';
+import {Observable, catchError, defer, finalize, firstValueFrom, from, map, of, shareReplay, switchMap, tap, throwError} from 'rxjs';
 
 import { AccessTokenResponse, AuthStatus, LoginRequest, RegisterRequest, User } from './auth.models';
 
 const AUTH_URL = '/api/auth';
 const ME_URL = '/api/users/me';
+const REFRESH_LOCK_NAME = 'teamflow-token-refresh';
 
 @Injectable({ providedIn: 'root'})
 export class AuthService {
@@ -14,6 +15,7 @@ export class AuthService {
     private readonly _accessToken = signal<string | null>(null);
     private readonly _currentUser = signal<User | null>(null);
     private readonly _status = signal<AuthStatus>('unknown')
+    private refreshInFlight: Observable<string> | null = null;
 
     readonly accessToken = this._accessToken.asReadonly();
     readonly currentUser = this._currentUser.asReadonly();
@@ -37,15 +39,35 @@ export class AuthService {
     }
 
     refresh(): Observable<string> {
-        return this.http.post<AccessTokenResponse>(`${AUTH_URL}/refresh`, null).pipe(
-            map((response) => response.accessToken),
-            tap((token) => this._accessToken.set(token)),
-            catchError((error: HttpErrorResponse) => {
-                if(error.status === 401) {
-                    this.clearSession();
-                }
-                return throwError(() => error);
-            }),
+    if (!this.refreshInFlight) {
+      this.refreshInFlight = this.refreshAcrossTabs().pipe(
+        finalize(() => (this.refreshInFlight = null)),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+    }
+    return this.refreshInFlight;
+  }
+
+  private refreshAcrossTabs(): Observable<string> {
+    const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+    if (!locks) {
+      return this.requestRefresh();
+    }
+    return defer(() =>
+      from(locks.request(REFRESH_LOCK_NAME, () => firstValueFrom(this.requestRefresh()))),
+    );
+  }
+
+  private requestRefresh(): Observable<string> {
+    return this.http.post<AccessTokenResponse>(`${AUTH_URL}/refresh`, null).pipe(
+      map((response) => response.accessToken),
+      tap((token) => this._accessToken.set(token)),
+      catchError((error: HttpErrorResponse) => {
+        if (error.status === 401) {
+          this.clearSession();
+        }
+        return throwError(() => error);
+      }),
         );
     }
 
