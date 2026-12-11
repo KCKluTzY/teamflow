@@ -1,6 +1,9 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+import { vi } from 'vitest';
+
 
 import { AuthService } from './auth.service';
 import { User } from './auth.models';
@@ -160,5 +163,60 @@ describe('AuthService', () => {
 
     expect(service.status()).toBe('anonymous');
     expect(service.accessToken()).toBeNull();
+  });
+
+    describe('refresh coordination', () => {
+    afterEach(() => {
+      // Retire le faux navigator.locks que le dernier test a pu installer
+      Reflect.deleteProperty(navigator, 'locks');
+    });
+
+    it('shares a single HTTP call between concurrent refresh() calls', () => {
+      const results: string[] = [];
+      service.refresh().subscribe((token) => results.push(token));
+      service.refresh().subscribe((token) => results.push(token));
+
+      // expectOne échoue s'il y a deux requêtes : c'est tout le test
+      http.expectOne('/api/auth/refresh').flush({ ...TOKEN_RESPONSE, accessToken: 'shared' });
+
+      expect(results).toEqual(['shared', 'shared']);
+    });
+
+    it('starts a brand new HTTP call once the previous refresh is over', () => {
+      service.refresh().subscribe();
+      http.expectOne('/api/auth/refresh').flush(TOKEN_RESPONSE);
+
+      service.refresh().subscribe();
+      http.expectOne('/api/auth/refresh').flush({ ...TOKEN_RESPONSE, accessToken: 'token-2' });
+
+      expect(service.accessToken()).toBe('token-2');
+    });
+
+    it('shares a failure with every waiting caller, then recovers on the next call', () => {
+      const statuses: number[] = [];
+      const onError = (error: HttpErrorResponse) => statuses.push(error.status);
+      service.refresh().subscribe({ error: onError });
+      service.refresh().subscribe({ error: onError });
+
+      http.expectOne('/api/auth/refresh').flush({}, { status: 401, statusText: 'Unauthorized' });
+      expect(statuses).toEqual([401, 401]);
+
+      // L'échec ne reste pas collé : l'appel suivant repart de zéro
+      service.refresh().subscribe();
+      http.expectOne('/api/auth/refresh').flush(TOKEN_RESPONSE);
+      expect(service.accessToken()).toBe('token-1');
+    });
+
+    it('wraps the refresh in a cross-tab Web Lock when available', async () => {
+      // Faux gestionnaire de verrous : exécute le callback tout de suite, comme un verrou libre
+      const request = vi.fn((_name: string, callback: () => Promise<string>) => callback());
+      Object.defineProperty(navigator, 'locks', { value: { request }, configurable: true });
+
+      const pending = firstValueFrom(service.refresh());
+      http.expectOne('/api/auth/refresh').flush(TOKEN_RESPONSE);
+
+      expect(await pending).toBe('token-1');
+      expect(request).toHaveBeenCalledWith('teamflow-token-refresh', expect.any(Function));
+    });
   });
 });
