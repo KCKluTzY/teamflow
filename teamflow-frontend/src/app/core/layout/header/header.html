@@ -1,0 +1,12 @@
+<mat-toolbar class="toolbar">
+  <a class="brand" routerLink="/">TeamFlow</a>
+  <span class="spacer"></span>
+
+  @if (auth.currentUser(); as user) {
+    <span class="user">{{ user.firstName }} {{ user.lastName }}</span>
+    <button mat-button type="button" (click)="logout()">Se déconnecter</button>
+  } @else {
+    <a mat-button routerLink="/login">Connexion</a>
+    <a mat-flat-button routerLink="/register">Inscription</a>
+  }
+</mat-toolbar>

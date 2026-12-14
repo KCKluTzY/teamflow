@@ -1,0 +1,15 @@
+.dashboard {
+    display: grid;
+    gap: 1rem;
+    max-width: 48rem;
+}
+
+h1 {
+    margin: 0;
+    font: var(--mat-sys-display-small);
+}
+
+p {
+    margin: 0;
+    color: var(--mat-sys-on-surface-variant);
+}

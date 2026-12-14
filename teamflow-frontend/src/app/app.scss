@@ -1,17 +1,5 @@
-.shell {
-  display: grid;
-  gap: 1rem;
-  max-width: 48rem;
+.content {
+  max-width: 64rem;
   margin: 0 auto;
-  padding: 2rem 1rem;
-}
-
-h1 {
-  margin: 0;
-  font: var(--mat-sys-display-small);
-}
-
-p {
-  margin: 0;
-  color: var(--mat-sys-on-surface-variant);
+  padding: 1.5rem 1rem;
 }
