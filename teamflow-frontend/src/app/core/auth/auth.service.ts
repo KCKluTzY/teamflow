@@ -16,10 +16,12 @@ export class AuthService {
     private readonly _currentUser = signal<User | null>(null);
     private readonly _status = signal<AuthStatus>('unknown')
     private refreshInFlight: Observable<string> | null = null;
+    private readonly _sessionExpired = signal(false);
 
     readonly accessToken = this._accessToken.asReadonly();
     readonly currentUser = this._currentUser.asReadonly();
     readonly status = this._status.asReadonly();
+    readonly sessionExpired = this._sessionExpired.asReadonly();
 
     readonly isAuthenticated = computed(() => this._status() === 'authenticated');
 
@@ -64,7 +66,11 @@ export class AuthService {
       tap((token) => this._accessToken.set(token)),
       catchError((error: HttpErrorResponse) => {
         if (error.status === 401) {
-          this.clearSession();
+            const wasAuthenticated = this._status() === 'authenticated';
+            this.clearSession();
+            if (wasAuthenticated) {
+                this._sessionExpired.set(true);
+          }
         }
         return throwError(() => error);
       }),
@@ -85,7 +91,7 @@ export class AuthService {
     logout(): Observable<void> {
         return this.http.post<void>(`${AUTH_URL}/logout`, null).pipe(
             catchError((): Observable<void> => of(undefined)),
-            finalize(() => this.clearSession()),
+            tap(() => this.clearSession()),
         );
     }
 
@@ -94,6 +100,7 @@ export class AuthService {
             tap((user) => {
                 this._currentUser.set(user);
                 this._status.set('authenticated');
+                this._sessionExpired.set(false);
             }),
         );
     }

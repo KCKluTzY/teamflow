@@ -219,4 +219,45 @@ describe('AuthService', () => {
       expect(request).toHaveBeenCalledWith('teamflow-token-refresh', expect.any(Function));
     });
   });
+
+    describe('session expiry', () => {
+    const refused = { status: 401, statusText: 'Unauthorized' };
+
+    it('flags the expiry when a refresh is refused while a session is open', () => {
+      logIn();
+      expect(service.sessionExpired()).toBe(false);
+
+      service.refresh().subscribe({ error: () => undefined });
+      http.expectOne('/api/auth/refresh').flush({}, refused);
+
+      expect(service.sessionExpired()).toBe(true);
+    });
+
+    it('does not flag it for an anonymous visitor at startup', () => {
+      service.restoreSession().subscribe();
+      http.expectOne('/api/auth/refresh').flush({}, refused);
+
+      expect(service.sessionExpired()).toBe(false);
+    });
+
+    it('does not flag it on a voluntary logout', () => {
+      logIn();
+
+      service.logout().subscribe();
+      http.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+
+      expect(service.sessionExpired()).toBe(false);
+    });
+
+    it('is reset by the next successful login', () => {
+      logIn();
+      service.refresh().subscribe({ error: () => undefined });
+      http.expectOne('/api/auth/refresh').flush({}, refused);
+      expect(service.sessionExpired()).toBe(true);
+
+      logIn();
+
+      expect(service.sessionExpired()).toBe(false);
+    });
+  });
 });
