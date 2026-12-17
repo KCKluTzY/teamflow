@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
 import { LoginRequest, User } from '../../../core/auth/auth.models';
@@ -127,5 +127,30 @@ describe('Login', () => {
     const { root } = await setup({ sessionExpired: true });
 
     expect(root.textContent).toContain('Votre session a expiré');
+  });
+
+  it('shows a generic message for an unexpected error', async () => {
+    const error = new HttpErrorResponse({ status: 400, error: { code: 'SOMETHING_ELSE' } });
+    const { fixture, root } = await setup({ login: () => throwError(() => error) });
+    fill(root, 'input[formControlName="email"]', 'alice@example.com');
+    fill(root, 'input[formControlName="password"]', 'secret-123');
+
+    await submit(fixture);
+
+    expect(root.textContent).toContain('Une erreur est survenue');
+  });
+
+  it('ignores a second submit while the first one is still running', async () => {
+    // Un Subject qui n'émet jamais : la connexion reste "en cours"
+    const pending = new Subject<User>();
+    const { fixture, login, root } = await setup({ login: () => pending });
+    fill(root, 'input[formControlName="email"]', 'alice@example.com');
+    fill(root, 'input[formControlName="password"]', 'secret-123');
+
+    await submit(fixture);
+    await submit(fixture);
+
+    expect(login).toHaveBeenCalledTimes(1);
+    expect(root.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
   });
 });
