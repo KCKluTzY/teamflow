@@ -123,4 +123,29 @@ describe('Register', () => {
     expect(navigate).toHaveBeenCalledWith('/login');
     expect(navigate).not.toHaveBeenCalledWith('/dashboard');
   });
+
+    it('shows the messages of the server under the fields it rejected', async () => {
+    const rejected = new HttpErrorResponse({
+      status: 400,
+      error: { code: 'VALIDATION_FAILED', errors: { lastName: 'Nom refusé par le serveur' } },
+    });
+    const { fixture, login, root } = setup({ register: () => throwError(() => rejected) });
+    fillValidForm(root);
+
+    await submit(fixture);
+
+    expect(root.textContent).toContain('Nom refusé par le serveur');
+    expect(root.textContent).toContain('Certains champs sont invalides');
+    expect(login).not.toHaveBeenCalled();
+  });
+
+  it('tells the user when the server is unavailable', async () => {
+    const down = new HttpErrorResponse({ status: 503 });
+    const { fixture, root } = setup({ register: () => throwError(() => down) });
+    fillValidForm(root);
+
+    await submit(fixture);
+
+    expect(root.textContent).toContain('Serveur indisponible');
+  });
 });
