@@ -39,6 +39,15 @@ public class Organization {
         this.description = (description == null || description.isBlank()) ? null : description.strip();
     }
 
+    public void update(String newName, String newDescription) {
+        if (newName != null) {
+            this.name = newName.strip();
+        }
+        if (newDescription != null) {
+            this.description = newDescription.isBlank() ? null : newDescription.strip();
+        }
+    }
+
     @PrePersist
     void onCreate() {
         Instant now = Instant.now();
