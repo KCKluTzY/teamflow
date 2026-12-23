@@ -50,6 +50,10 @@ public class OrganizationMember {
         this.joinedAt = joinedAt;
     }
 
+    public void changeRole(OrganizationRole newRole) {
+        this.role = newRole;
+    }
+
     public UUID getId() {
         return id;
     }

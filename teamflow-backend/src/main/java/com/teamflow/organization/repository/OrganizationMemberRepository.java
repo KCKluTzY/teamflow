@@ -21,4 +21,7 @@ public interface OrganizationMemberRepository extends JpaRepository<Organization
 
     /** Sert à la règle "au moins un OWNER par organisation" (RG-ORG-04). */
     long countByOrganizationIdAndRole(UUID organizationId, OrganizationRole role);
+
+    @EntityGraph(attributePaths = "user")
+    List<OrganizationMember> findByOrganizationId(UUID organizationId);
 }
