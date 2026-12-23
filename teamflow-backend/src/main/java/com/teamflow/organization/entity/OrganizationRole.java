@@ -24,4 +24,12 @@ public enum OrganizationRole {
     public boolean isAtLeast(OrganizationRole required) {
         return level >= required.level;
     }
+
+    public boolean canManage(OrganizationRole target){
+        return switch (this) {
+            case OWNER -> true;
+            case ADMIN -> target == MEMBER;
+            case MEMBER -> false;
+        };
+    }
 }
