@@ -49,6 +49,11 @@ public class OrganizationExceptionHandler {
         return problem(HttpStatus.CONFLICT, "Last owner protected", e.getMessage(), "LAST_OWNER_PROTECTED");
     }
 
+    @ExceptionHandler(SelfOwnershipTransferException.class)
+    ProblemDetail handleSelfOwnershipTransfer(SelfOwnershipTransferException e) {
+        return problem(HttpStatus.CONFLICT, "Self ownership transfer", e.getMessage(), "SELF_OWNERSHIP_TRANSFER");
+    }
+
     @ExceptionHandler(MemberRemovalBlockedException.class)
     ProblemDetail handleRemovalBlocked(MemberRemovalBlockedException e) {
         ProblemDetail problem = problem(HttpStatus.CONFLICT, "Member removal blocked", e.getMessage(),

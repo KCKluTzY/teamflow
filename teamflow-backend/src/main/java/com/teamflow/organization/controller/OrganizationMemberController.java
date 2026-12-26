@@ -20,12 +20,13 @@ import com.teamflow.common.CurrentUser;
 import com.teamflow.organization.dto.AddMemberRequest;
 import com.teamflow.organization.dto.ChangeMemberRoleRequest;
 import com.teamflow.organization.dto.MemberResponse;
+import com.teamflow.organization.dto.TransferOwnershipRequest;
 import com.teamflow.organization.service.OrganizationMemberService;
 
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/api/organizations/{organizationId}/members")
+@RequestMapping("/api/organizations/{organizationId}")
 public class OrganizationMemberController {
 
     private final OrganizationMemberService service;
@@ -34,28 +35,43 @@ public class OrganizationMemberController {
         this.service = service;
     }
 
-    @GetMapping
+    @GetMapping("/members")
     public List<MemberResponse> list(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID organizationId) {
         return service.list(organizationId, CurrentUser.id(jwt));
     }
 
-    @PostMapping
+    @PostMapping("/members")
     @ResponseStatus(HttpStatus.CREATED)
     public MemberResponse add(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID organizationId,
             @Valid @RequestBody AddMemberRequest request) {
         return service.add(organizationId, CurrentUser.id(jwt), request);
     }
 
-    @PatchMapping("/{userId}")
+    @PatchMapping("/members/{userId}")
     public MemberResponse changeRole(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID organizationId,
             @PathVariable UUID userId, @Valid @RequestBody ChangeMemberRoleRequest request) {
         return service.changeRole(organizationId, CurrentUser.id(jwt), userId, request);
     }
 
-    @DeleteMapping("/{userId}")
+    @DeleteMapping("/members/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void remove(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID organizationId,
             @PathVariable UUID userId) {
         service.remove(organizationId, CurrentUser.id(jwt), userId);
+    }
+
+    // POST /api/organizations/{organizationId}/leave
+    @PostMapping("/leave")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void leave(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID organizationId) {
+        service.leave(organizationId, CurrentUser.id(jwt));
+    }
+
+    // POST /api/organizations/{organizationId}/transfer-ownership
+    @PostMapping("/transfer-ownership")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void transferOwnership(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID organizationId,
+            @Valid @RequestBody TransferOwnershipRequest request) {
+        service.transferOwnership(organizationId, CurrentUser.id(jwt), request);
     }
 }

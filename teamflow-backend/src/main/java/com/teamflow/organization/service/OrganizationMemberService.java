@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.teamflow.organization.dto.AddMemberRequest;
 import com.teamflow.organization.dto.ChangeMemberRoleRequest;
 import com.teamflow.organization.dto.MemberResponse;
+import com.teamflow.organization.dto.TransferOwnershipRequest;
 import com.teamflow.organization.entity.OrganizationMember;
 import com.teamflow.organization.entity.OrganizationRole;
 import com.teamflow.organization.exception.AccountNotFoundException;
@@ -21,6 +22,7 @@ import com.teamflow.organization.exception.InsufficientRoleException;
 import com.teamflow.organization.exception.LastOwnerProtectedException;
 import com.teamflow.organization.exception.MemberNotFoundException;
 import com.teamflow.organization.exception.MemberRemovalBlockedException;
+import com.teamflow.organization.exception.SelfOwnershipTransferException;
 import com.teamflow.organization.repository.OrganizationMemberRepository;
 import com.teamflow.user.entity.User;
 import com.teamflow.user.repository.UserRepository;
@@ -116,12 +118,7 @@ public class OrganizationMemberService {
             throw new LastOwnerProtectedException();
         }
         // RG-ORG-07 : les modules qui confient des responsabilités (projets, à l'étape 4) peuvent bloquer
-        List<RemovalBlocker> blockers = removalBlockers.orderedStream()
-                .flatMap(blocker -> blocker.findBlockers(organizationId, targetUserId).stream())
-                .toList();
-        if (!blockers.isEmpty()) {
-            throw new MemberRemovalBlockedException(blockers);
-        }
+        ensureNoBlockers(organizationId, targetUserId);
 
         members.delete(target);
     }
@@ -129,5 +126,42 @@ public class OrganizationMemberService {
     // Même normalisation que l'inscription : sinon "Bob@Example.com" ne retrouverait pas "bob@example.com"
     private static String normalize(String email) {
         return email.strip().toLowerCase(Locale.ROOT);
+    }
+
+    @Transactional
+    public void leave(UUID organizationId, UUID actorId) {
+        // Verrou : deux OWNER qui partent en même temps passent l'un après l'autre
+        OrganizationMember actor = access.requireRoleLocked(organizationId, actorId, OrganizationRole.MEMBER);
+        if (actor.getRole() == OrganizationRole.OWNER
+                && members.countByOrganizationIdAndRole(organizationId, OrganizationRole.OWNER) <= 1) {
+            throw new LastOwnerProtectedException();
+        }
+        ensureNoBlockers(organizationId, actorId);
+        members.delete(actor);
+    }
+
+    @Transactional
+    public void transferOwnership(UUID organizationId, UUID actorId, TransferOwnershipRequest request) {
+        OrganizationMember actor = access.requireRoleLocked(organizationId, actorId, OrganizationRole.OWNER);
+        // Indispensable : sinon on se rétrograde soi-même et il peut ne rester aucun OWNER
+        if (actorId.equals(request.newOwnerId())) {
+            throw new SelfOwnershipTransferException();
+        }
+        OrganizationMember target = members
+                .findByOrganizationIdAndUserId(organizationId, request.newOwnerId())
+                .orElseThrow(MemberNotFoundException::new);
+
+        target.changeRole(OrganizationRole.OWNER);
+        actor.changeRole(OrganizationRole.ADMIN);
+    }
+
+    // RG-ORG-07 : partagé par remove() et leave()
+    private void ensureNoBlockers(UUID organizationId, UUID userId) {
+        List<RemovalBlocker> blockers = removalBlockers.orderedStream()
+                .flatMap(blocker -> blocker.findBlockers(organizationId, userId).stream())
+                .toList();
+        if (!blockers.isEmpty()) {
+            throw new MemberRemovalBlockedException(blockers);
+        }
     }
 }

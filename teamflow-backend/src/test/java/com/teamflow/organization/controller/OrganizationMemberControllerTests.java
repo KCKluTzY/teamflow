@@ -434,4 +434,136 @@ public class OrganizationMemberControllerTests {
 
         assertThat(roleOf(id, alice)).isEqualTo(OrganizationRole.OWNER);
     }
+        // ---------- 3a-4 : quitter et transférer ----------
+
+    private ResultActions leave(User actor, UUID organizationId) throws Exception {
+        return mockMvc.perform(post("/api/organizations/" + organizationId + "/leave")
+                .header(HttpHeaders.AUTHORIZATION, bearer(actor)));
+    }
+
+    private ResultActions transfer(User actor, UUID organizationId, String json) throws Exception {
+        return mockMvc.perform(post("/api/organizations/" + organizationId + "/transfer-ownership")
+                .header(HttpHeaders.AUTHORIZATION, bearer(actor))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json));
+    }
+
+    private static String newOwner(User user) {
+        return "{\"newOwnerId\":\"%s\"}".formatted(user.getId());
+    }
+
+    @Test
+    void aPlainMemberCanLeave() throws Exception {
+        User alice = newUser("alice@example.com");
+        User bob = newUser("bob@example.com");
+        UUID id = createOrganization(alice, "Acme");
+        join(id, bob, OrganizationRole.MEMBER);
+
+        leave(bob, id).andExpect(status().isNoContent());
+
+        assertThat(members.existsByOrganizationIdAndUserId(id, bob.getId())).isFalse();
+    }
+
+    @Test
+    void anOwnerCanLeaveWhenAnotherOwnerExists() throws Exception {
+        User alice = newUser("alice@example.com");
+        User bob = newUser("bob@example.com");
+        UUID id = createOrganization(alice, "Acme");
+        join(id, bob, OrganizationRole.OWNER);
+
+        leave(alice, id).andExpect(status().isNoContent());
+
+        assertThat(members.existsByOrganizationIdAndUserId(id, alice.getId())).isFalse();
+        assertThat(roleOf(id, bob)).isEqualTo(OrganizationRole.OWNER);
+    }
+
+    @Test
+    void theLastOwnerCannotLeave() throws Exception {
+        User alice = newUser("alice@example.com");
+        UUID id = createOrganization(alice, "Acme");
+
+        leave(alice, id)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("LAST_OWNER_PROTECTED"));
+
+        assertThat(roleOf(id, alice)).isEqualTo(OrganizationRole.OWNER);
+    }
+
+    @Test
+    void isolation_aNonMemberCannotLeaveOrTransfer() throws Exception {
+        User alice = newUser("alice@example.com");
+        User mallory = newUser("mallory@example.com");
+        UUID id = createOrganization(alice, "Acme");
+
+        leave(mallory, id)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ORGANIZATION_NOT_FOUND"));
+        transfer(mallory, id, newOwner(mallory))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ORGANIZATION_NOT_FOUND"));
+
+        assertThat(roleOf(id, alice)).isEqualTo(OrganizationRole.OWNER);
+    }
+
+    @Test
+    void anOwnerTransfersOwnership() throws Exception {
+        User alice = newUser("alice@example.com");
+        User bob = newUser("bob@example.com");
+        UUID id = createOrganization(alice, "Acme");
+        join(id, bob, OrganizationRole.MEMBER);
+
+        transfer(alice, id, newOwner(bob)).andExpect(status().isNoContent());
+
+        assertThat(roleOf(id, bob)).isEqualTo(OrganizationRole.OWNER);
+        assertThat(roleOf(id, alice)).isEqualTo(OrganizationRole.ADMIN);
+    }
+
+    @Test
+    void anAdminCannotTransferOwnership() throws Exception {
+        User alice = newUser("alice@example.com");
+        User admin = newUser("admin@example.com");
+        UUID id = createOrganization(alice, "Acme");
+        join(id, admin, OrganizationRole.ADMIN);
+
+        transfer(admin, id, newOwner(admin))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("INSUFFICIENT_ROLE"));
+
+        assertThat(roleOf(id, admin)).isEqualTo(OrganizationRole.ADMIN);
+    }
+
+    @Test
+    void ownershipCannotBeTransferredToOneself() throws Exception {
+        User alice = newUser("alice@example.com");
+        UUID id = createOrganization(alice, "Acme");
+
+        transfer(alice, id, newOwner(alice))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SELF_OWNERSHIP_TRANSFER"));
+
+        assertThat(roleOf(id, alice)).isEqualTo(OrganizationRole.OWNER);
+    }
+
+    @Test
+    void ownershipCannotBeTransferredToANonMember() throws Exception {
+        User alice = newUser("alice@example.com");
+        User stranger = newUser("stranger@example.com");
+        UUID id = createOrganization(alice, "Acme");
+
+        transfer(alice, id, newOwner(stranger))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("MEMBER_NOT_FOUND"));
+
+        assertThat(roleOf(id, alice)).isEqualTo(OrganizationRole.OWNER);
+    }
+
+    @Test
+    void rejectsATransferWithoutNewOwner() throws Exception {
+        User alice = newUser("alice@example.com");
+        UUID id = createOrganization(alice, "Acme");
+
+        transfer(alice, id, "{}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.newOwnerId").exists());
+    }
 }
