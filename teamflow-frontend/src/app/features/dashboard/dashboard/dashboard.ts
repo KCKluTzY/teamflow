@@ -1,12 +1,11 @@
 import { Component, inject } from '@angular/core';
 
 import { AuthService } from '../../../core/auth/auth.service';
-import { ApiStatusCard } from '../../../shared/api-status-card/api-status-card';
 
 
 @Component({
   selector: 'app-dashboard',
-  imports: [ApiStatusCard],
+  imports: [],
   styleUrl: './dashboard.scss',
   templateUrl: './dashboard.html',
 })

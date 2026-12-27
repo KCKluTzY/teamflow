@@ -1,12 +1,26 @@
-<mat-toolbar class="toolbar">
-  <a class="brand" routerLink="/">TeamFlow</a>
-  <span class="spacer"></span>
+<header class="header">
+  <a class="brand" routerLink="/">
+    <img src="favicon.svg" width="32" height="32" alt="" />
+    TeamFlow
+  </a>
 
   @if (auth.currentUser(); as user) {
-    <span class="user">{{ user.firstName }} {{ user.lastName }}</span>
-    <button mat-button type="button" (click)="logout()">Se déconnecter</button>
+    <a class="link" routerLink="/organizations" routerLinkActive="active">Organisations</a>
+    <span class="spacer"></span>
+
+        <button class="account" type="button" [matMenuTriggerFor]="menu" aria-label="Menu du compte">
+      <span class="avatar">{{ user.firstName.charAt(0) }}{{ user.lastName.charAt(0) }}</span>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M6 9l6 6 6-6" />
+      </svg>
+    </button>
+    <mat-menu #menu="matMenu">
+      <button mat-menu-item type="button" disabled>{{ user.firstName }} {{ user.lastName }}</button>
+      <button mat-menu-item type="button" (click)="logout()">Se déconnecter</button>
+    </mat-menu>
   } @else {
+    <span class="spacer"></span>
     <a mat-button routerLink="/login">Connexion</a>
     <a mat-flat-button routerLink="/register">Inscription</a>
   }
-</mat-toolbar>
+</header>
