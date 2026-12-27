@@ -1,0 +1,66 @@
+<section class="page">
+    <header class="heading">
+    <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true">
+      <rect x="3" y="3" width="7" height="7" rx="2" />
+      <rect x="14" y="3" width="7" height="7" rx="2" />
+      <rect x="3" y="14" width="7" height="7" rx="2" />
+      <rect x="14" y="14" width="7" height="7" rx="2" />
+    </svg>
+    <div>
+      <h1>Mes organisations</h1>
+      @if (organizations()?.length === 0) {
+        <p class="muted">Vous n'avez pas encore d'organisation.</p>
+      }
+    </div>
+  </header>
+
+  <form class="card" [formGroup]="form" #formDir="ngForm" (ngSubmit)="submit(formDir)" novalidate>
+    <h2>Créer une organisation</h2>
+    @if (createError(); as message) { <p class="error" role="alert">{{ message }}</p> }
+
+    <label for="name">Nom *</label>
+    <input id="name" formControlName="name" placeholder="Ex. Acme Corp" required />
+    @if (form.controls.name.touched && form.controls.name.invalid) {
+      <small class="error">{{ form.controls.name.getError('server') || 'Le nom est obligatoire.' }}</small>
+    }
+
+    <label for="description">Description (facultative)</label>
+    <textarea id="description" formControlName="description" rows="3"
+      placeholder="Décrivez votre organisation…"></textarea>
+    @if (form.controls.description.getError('server'); as message) {
+      <small class="error">{{ message }}</small>
+    }
+
+    <button class="primary" type="submit" [disabled]="submitting()">
+      {{ submitting() ? 'Création…' : 'Créer  →' }}
+    </button>
+  </form>
+
+  @if (loadError(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+    <button class="primary" type="button" (click)="load()">Réessayer</button>
+  } @else if (organizations(); as list) {
+    @for (organization of list; track organization.id) {
+      <article class="card">
+        <h2>{{ organization.name }}</h2>
+        <span class="badge">{{ roleLabels[organization.myRole] }}</span>
+        @if (organization.description) { <p class="muted">{{ organization.description }}</p> }
+      </article>
+    } @empty {
+      <div class="empty">
+        <svg viewBox="0 0 96 56" width="96" aria-hidden="true">
+          <circle cx="48" cy="18" r="11" />
+          <path d="M28 52c0-26 40-26 40 0z" />
+          <circle cx="18" cy="28" r="8" />
+          <path d="M4 52c0-17 24-19 28-4v4z" />
+          <circle cx="78" cy="28" r="8" />
+          <path d="M92 52c0-17-24-19-28-4v4z" />
+        </svg>
+        <h3>Aucune organisation pour le moment</h3>
+        <p class="muted">Créez votre première organisation pour collaborer avec votre équipe.</p>
+      </div>
+    }
+  } @else {
+    <p class="muted">Chargement…</p>
+  }
+</section>

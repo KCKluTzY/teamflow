@@ -1,0 +1,35 @@
+.page { max-width: 43rem; margin: 3rem auto; padding: 0 1rem; color: #171a2b; }
+h1 { margin: 0 0 .5rem; font-size: 2.25rem; letter-spacing: -.02em; }
+h2 { margin: 0 0 .75rem; font-size: 1.1rem; }
+.muted { color: #5b6075; }
+.error { color: #c62828; }
+
+.card {
+  display: flex; flex-direction: column; align-items: flex-start;
+  margin: 1.5rem 0; padding: 1.25rem;
+  background: #fff; border: 1px solid #e6e7f0; border-radius: 14px;
+}
+label { margin: .75rem 0 .35rem; font-size: .85rem; font-weight: 500; }
+input, textarea {
+  box-sizing: border-box; width: 100%; padding: .65rem .75rem;
+  font: inherit; border: 1px solid #d9dbea; border-radius: 10px;
+}
+input:focus, textarea:focus { outline: 2px solid #5b5bf0; border-color: transparent; }
+
+.primary {
+  margin-top: 1rem; padding: .7rem 1.4rem; font: inherit; font-weight: 600;
+  color: #fff; background: #1b1e2e; border: 0; border-radius: 10px; cursor: pointer;
+}
+.primary:disabled { opacity: .5; cursor: default; }
+.badge { padding: .2rem .6rem; font-size: .75rem; background: #eeeefd; border-radius: 999px; }
+.empty { text-align: center; margin-top: 2rem; svg { fill: #cdd0e8; } }
+
+.page { max-width: 65rem; margin-top: 3.5rem; }
+.heading {
+  display: flex; align-items: flex-start; gap: 1.75rem;
+  svg { margin-top: .25rem; fill: none; stroke: #5b6075; stroke-width: 2; }
+  p { margin: 0; font-size: 1.2rem; }
+}
+.card { padding: 1.5rem; box-shadow: 0 2px 8px rgb(23 26 43 / 6%); }
+.empty { margin: 2.5rem auto 0; max-width: 36rem; svg { fill: #a9b0c0; } }
+.heading h1 { margin: 0 0 .75rem; line-height: 1.2; }

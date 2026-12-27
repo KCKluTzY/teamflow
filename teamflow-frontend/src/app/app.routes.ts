@@ -23,6 +23,13 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/dashboard/dashboard/dashboard').then((m) => m.Dashboard),
   },
+    {
+    path: 'organizations',
+    title: 'Organisations – TeamFlow',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/organizations/organization-list/organization-list').then((m) => m.OrganizationList),
+  },
   // Toujours en dernier : "**" attrape tout ce qu'aucune route ci-dessus n'a reconnu
   {
     path: '**',

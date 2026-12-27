@@ -1,5 +1,12 @@
 <section class="dashboard">
+  <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true">
+    <rect x="3" y="3" width="7" height="7" rx="2" />
+    <rect x="14" y="3" width="7" height="7" rx="2" />
+    <rect x="3" y="14" width="7" height="7" rx="2" />
+    <rect x="14" y="14" width="7" height="7" rx="2" />
+  </svg>
+  <div>
     <h1>Bonjour {{ auth.currentUser()?.firstName }}</h1>
-    <p>gestion de projets, d'équipes et de tâches</p>
-    <app-api-status-card />
+    <p>Gérez vos projets, vos équipes et organisez les différentes tâches.</p>
+  </div>
 </section>

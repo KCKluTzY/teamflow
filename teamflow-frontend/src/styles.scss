@@ -37,3 +37,10 @@ body {
   height: 100%;
 }
 /* You can add global styles to this file, and also import other style files */
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 18rem 22rem at 0 25%, #f1f2fc 99%, transparent 100%) fixed,
+    radial-gradient(ellipse 22rem 28rem at 100% 85%, #f1f2fc 99%, transparent 100%) fixed,
+    #f7f8fc;
+}
