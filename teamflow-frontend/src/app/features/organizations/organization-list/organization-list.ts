@@ -1,20 +1,18 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroupDirective, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { apiProblemOf, isServerUnavailable } from '../../../core/auth/api-error';
 import { notBlank } from '../../auth/auth-validators';
-import { Organization } from '../organization.models';
+import { Organization, ROLE_LABELS } from '../organization.models';
 import { OrganizationService } from '../organization.service';
+import { RoleBadge } from '../role-badge/role-badge';
 
 @Component({
   selector: 'app-organization-list',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink, RoleBadge],
   templateUrl: './organization-list.html',
   styleUrl: './organization-list.scss',
 })
@@ -28,7 +26,7 @@ export class OrganizationList {
   protected readonly createError = signal<string | null>(null);
   protected readonly submitting = signal(false);
 
-  protected readonly roleLabels = { OWNER: 'Propriétaire', ADMIN: 'Administrateur', MEMBER: 'Membre' };
+    protected readonly roleLabels = ROLE_LABELS;
 
   protected readonly form = this.fb.group({
     name: ['', [notBlank]],

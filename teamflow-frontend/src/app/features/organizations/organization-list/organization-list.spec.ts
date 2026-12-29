@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { Organization } from '../organization.models';
 import { OrganizationList } from './organization-list';
+import { provideRouter } from '@angular/router';
 
 const URL = '/api/organizations';
 const ACME: Organization = {
@@ -18,7 +19,7 @@ describe('OrganizationList', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [OrganizationList],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     http = TestBed.inject(HttpTestingController);

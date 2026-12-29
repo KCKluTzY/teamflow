@@ -1,0 +1,103 @@
+
+<section class="page">
+  <a class="back" routerLink="/organizations">← Mes organisations</a>
+
+  @if (loadError(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+    <button class="primary" type="button" (click)="load()">Réessayer</button>
+  } @else if (organization(); as org) {
+    <header class="heading">
+      <svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M2.5 20c0-8 13-8 13 0M16 5a3.5 3.5 0 010 6.5M18 14.5c2.5.8 3.5 2.8 3.5 5.5" />
+      </svg>
+      <div>
+        <h1>{{ org.name }}</h1>
+        <p class="muted">Les membres de votre organisation et leurs rôles.</p>
+      </div>
+    </header>
+
+    @if (assignableRoles().length) {
+      <form class="card" [formGroup]="form"
+        #formDir="ngForm" (ngSubmit)="submit(formDir)" novalidate>
+
+        <h2>Ajouter un membre</h2>
+        <p class="muted hint">La personne doit déjà avoir un compte TeamFlow.</p>
+
+        @if (addError(); as message) {
+          <p class="error" role="alert">{{ message }}</p>
+        }
+
+        <div class="form-row">
+          <div>
+            <label for="email">E-mail *</label>
+            <div class="field">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="M3 7l9 6 9-6" />
+              </svg>
+              <input id="email" type="email"
+                formControlName="email"
+                placeholder="marie.test@example.com" />
+            </div>
+            @if (form.controls.email.touched && form.controls.email.invalid) {
+              <small class="error">Saisissez une adresse e-mail valide.</small>
+            }
+          </div>
+
+        <div>
+            <label for="role">Rôle</label>
+            <div class="field">
+                <mat-select id="role" formControlName="role" aria-label="Rôle">
+                    <mat-select-trigger>
+                        <app-role-badge [role]="form.controls.role.value" />
+                    </mat-select-trigger>
+
+                    @for (role of assignableRoles(); track role) {
+                        <mat-option [value]="role">
+                        <app-role-badge [role]="role" />
+                        </mat-option>
+                    }
+                </mat-select>
+            </div>
+        </div>
+
+          <button class="primary" type="submit" [disabled]="submitting()">
+            {{ submitting() ? 'Ajout…' : 'Ajouter' }}
+          </button>
+        </div>
+      </form>
+    }
+
+    <div class="card members">
+      <div class="members-header">
+        <h2>Membres de l'organisation</h2>
+        <span class="badge">
+          {{ members().length }}
+          {{ members().length > 1 ? 'membres' : 'membre' }}
+        </span>
+      </div>
+
+      <ul>
+        @for (member of members(); track member.userId) {
+          <li>
+            <span class="initials">
+              {{ member.firstName.charAt(0) }}{{ member.lastName.charAt(0) }}
+            </span>
+
+            <div class="identity">
+              <strong>{{ member.firstName }} {{ member.lastName }}</strong>
+              <span class="muted">{{ member.email }}</span>
+            </div>
+
+            <div class="role-display">
+              <app-role-badge [role]="member.role" />
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+  } @else {
+    <p class="muted">Chargement…</p>
+  }
+</section>
