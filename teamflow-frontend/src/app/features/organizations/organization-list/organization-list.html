@@ -41,11 +41,16 @@
     <button class="primary" type="button" (click)="load()">Réessayer</button>
   } @else if (organizations(); as list) {
     @for (organization of list; track organization.id) {
-      <article class="card">
-        <h2>{{ organization.name }}</h2>
-        <span class="badge">{{ roleLabels[organization.myRole] }}</span>
-        @if (organization.description) { <p class="muted">{{ organization.description }}</p> }
-      </article>
+    <article class="card">
+      <h2><a [routerLink]="['/organizations', organization.id, 'members']">{{ organization.name }}</a></h2>
+
+      <div class="role-display">
+        <app-role-badge [role]="organization.myRole" />
+      </div>
+      @if (organization.description) {
+        <p class="muted">{{ organization.description }}</p>
+      }
+    </article>
     } @empty {
       <div class="empty">
         <svg viewBox="0 0 96 56" width="96" aria-hidden="true">
