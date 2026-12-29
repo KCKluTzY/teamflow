@@ -78,6 +78,7 @@
         </span>
       </div>
 
+      @if (actionError(); as message) { <p class="error action-error" role="alert">{{ message }}</p> }
       <ul>
         @for (member of members(); track member.userId) {
           <li>
@@ -93,9 +94,33 @@
             <div class="role-display">
               <app-role-badge [role]="member.role" />
             </div>
+
+            <button class="more" type="button" [matMenuTriggerFor]="actions" [matMenuTriggerData]="{ member: member }"
+              [style.visibility]="isSelf(member) || canRemove(member) ? 'visible' : 'hidden'"
+              [disabled]="busy()" [attr.aria-label]="'Actions pour ' + member.firstName + ' ' + member.lastName">⋮
+            </button>
           </li>
         }
       </ul>
+      <mat-menu #actions="matMenu">
+        <ng-template matMenuContent let-member="member">
+          @if (isSelf(member)) {
+            <button mat-menu-item type="button" (click)="leave()">Quitter l'organisation</button>
+          } @else {
+            @for (role of rolesFor(member); track role) {
+              <button mat-menu-item type="button" (click)="changeRole(member, role)">
+                Passer {{ roleLabels[role] }}
+              </button>
+            }
+            @if (organization()?.myRole === 'OWNER' && member.role !== 'OWNER') {
+              <button mat-menu-item type="button" (click)="transfer(member)">Transférer la propriété</button>
+            }
+            @if (canRemove(member)) {
+              <button mat-menu-item type="button" (click)="remove(member)">Retirer</button>
+            }
+          }
+        </ng-template>
+      </mat-menu>
     </div>
   } @else {
     <p class="muted">Chargement…</p>
